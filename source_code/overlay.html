@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="stylesheet" href="style.css"></head>
+<body class="ov">
+<script src="appearance.js"></script>
+<div id="bd" data-a="closeOverlay"></div>
+<div id="app"></div>
+<script>
+const $ = (s) => document.querySelector(s);
+const cmd = (...a) => api.invoke('cmd', ...a);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const PAL = ['#5f6368', '#1a73e8', '#d93025', '#188038', '#f9ab00', '#a142f4', '#e8710a', '#007b83'];
+
+// Icons (Outline, 24er Raster)
+const P = {
+  tab: '<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 9h16"/>',
+  win: '<rect x="4" y="6" width="16" height="13" rx="2"/><path d="M12 9.5v6M9 12.5h6"/>',
+  inc: '<path d="M3 11h18M6 11l1.5-6h9L18 11"/><circle cx="8" cy="16.5" r="2.5"/><circle cx="16" cy="16.5" r="2.5"/><path d="M10.5 16h3"/>',
+  key: '<circle cx="8" cy="12" r="3.5"/><path d="M11.5 12H21M17 12v3M20 12v2"/>',
+  hist: '<path d="M4 12a8 8 0 108-8 8 8 0 00-6 2.7L4 9M4 4v5h5M12 8v4l3 2"/>',
+  dl: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',
+  star: '<path d="M12 4l2.5 5 5.5.8-4 3.9.9 5.5-4.9-2.6L7.1 19.2 8 13.7 4 9.8l5.5-.8z"/>',
+  grp: '<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/>',
+  ext: '<path d="M5 9h3a2 2 0 114 0h3v3a2 2 0 110 4v3H5z"/>',
+  trash: '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10 11v6M14 11v6"/>',
+  zoom: '<circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/>',
+  print: '<path d="M7 9V4h10v5M7 17H4v-7h16v7h-3M7 14h10v6H7z"/>',
+  tr: '<path d="M4 5h9M8.5 3v2M6 5c1 4 4 7 7 8M12 5c-1 4-4 7-8 9M12 20l4.5-10 4.5 10M13.5 17h6"/>',
+  find: '<path d="M6 3h9l3 3v15H6z"/><circle cx="12" cy="13" r="3"/><path d="M14 15l2.5 2.5"/>',
+  cast: '<path d="M4 17a3 3 0 013 3M4 13a7 7 0 017 7M4 9a11 11 0 0111 11M4 5h16v14h-5"/>',
+  tools: '<rect x="4" y="9" width="16" height="10" rx="1"/><path d="M9 9V6h6v3M4 14h16"/>',
+  info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>',
+  exit: '<path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/>',
+  me: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.5 18c1.5-2.5 3.5-3 5.5-3s4 .5 5.5 3"/>',
+  pen: '<path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/>',
+  padd: '<circle cx="10" cy="9" r="3.5"/><path d="M3 20c0-3.5 3-5.5 7-5.5M18 8v6M15 11h6"/>',
+  guest: '<rect x="5" y="4" width="14" height="16" rx="2"/><circle cx="12" cy="10" r="2.5"/><path d="M8 17c1-2 2.5-2.5 4-2.5s3 .5 4 2.5"/>',
+  mng: '<circle cx="9" cy="9" r="3.5"/><path d="M2.5 20c0-3.5 3-5.5 6.5-5.5"/><circle cx="17" cy="16" r="2"/><path d="M17 12v1M17 19v1M13.5 16h1M19.5 16h1"/>',
+  full: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+  minus: '<path d="M6 12h12"/>', plus: '<path d="M12 6v12M6 12h12"/>',
+  chev: '<path d="M9 6l6 6-6 6"/>',
+  folder: '<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>',
+  x: '<path d="M6 6l12 12M18 6L6 18"/>',
+};
+const ic = (n, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${P[n]}</svg>`;
+const avatar = (p, s) => p.image
+  ? `<span class="av" style="width:${s}px;height:${s}px;background-image:url(${p.image})"></span>`
+  : `<span class="av" style="width:${s}px;height:${s}px;background:${p.color}"><svg width="${Math.round(s * .62)}" height="${Math.round(s * .62)}" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8.5" r="4"/><path d="M4 21c0-4.2 3.6-6.5 8-6.5s8 2.3 8 6.5z"/></svg></span>`;
+const it = (icon, label, o = {}) =>
+  `<div class="it ${o.dis ? 'dis' : ''}" data-a="${o.a || ''}">${ic(icon)}<span class="l">${label}</span>${o.key ? `<span class="k">${o.key}</span>` : ''}${o.arrow ? ic('chev', 16) : ''}</div>`;
+
+let S, view, draft;
+
+// ---------- Downloads (Daten kommen vom Main-Prozess: S.downloads) ----------
+const fmtB = (b) => b < 1024 ? b + ' B' : b < 1048576 ? (b / 1024).toFixed(0) + ' KB' : b < 1073741824 ? (b / 1048576).toFixed(1) + ' MB' : (b / 1073741824).toFixed(2) + ' GB';
+function dRow(d) {
+  const pct = d.total > 0 ? Math.min(100, Math.round(d.received / d.total * 100)) : 0;
+  let status, acts;
+  if (d.state === 'progressing') {
+    status = `${fmtB(d.received)}${d.total > 0 ? ' of ' + fmtB(d.total) + ' · ' + pct + '%' : ''}`;
+    acts = `<b data-a="cancelDownload:${d.id}">Cancel</b>`;
+  } else if (d.state === 'completed') {
+    status = fmtB(d.total || d.received) + ' · ' + fmtT(d.time);
+    acts = `<b data-a="openDownload:${d.id}">Open</b><b data-a="showDownload:${d.id}">Show in folder</b>`;
+  } else {
+    status = d.state === 'cancelled' ? 'Cancelled' : 'Failed';
+    acts = '';
+  }
+  return `<div class="de"><span class="hl0">${ic('dl', 14)}</span>
+    <span class="ht"><b title="${esc(d.url)}">${esc(d.name)}</b><small>${status}</small>${d.state === 'progressing' ? `<div class="pgw"><i style="width:${pct}%"></i></div>` : ''}</span>
+    <span class="dact">${acts}</span><span class="hx" data-a="removeDownload:${d.id}" title="Remove from list">${ic('x', 14)}</span></div>`;
+}
+
+// ---------- Verlauf (wird von ui.html in localStorage geschrieben) ----------
+let histQ = '';
+const histOpen = new Set();
+const HKEY = () => 'nb_history_' + ((S && S.profile && S.profile.id) || 'default');
+const histLoad = () => { try { return JSON.parse(localStorage.getItem(HKEY()) || '[]'); } catch (_) { return []; } };
+const histSave = (l) => { try { localStorage.setItem(HKEY(), JSON.stringify(l)); } catch (_) {} };
+const hostOf = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (_) { return u; } };
+function fmtT(t) {
+  const d = new Date(t), now = new Date();
+  const hm = d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+  if (d.toDateString() === now.toDateString()) return hm;
+  return d.toLocaleDateString('en-US', { month: '2-digit', day: '2-digit' }) + ' ' + hm;
+}
+function hRow(e) {
+  const h = hostOf(e.url);
+  return `<div class="he" data-a="hgo:${esc(e.url)}" title="${esc(e.url)}"><span class="hl0">${esc((h[0] || '?').toUpperCase())}</span>
+    <span class="ht"><b>${esc(e.title || e.url)}</b><small>${esc(e.url)}</small></span><span class="k">${fmtT(e.t)}</span>
+    <span class="hx" data-a="hdel:${e.id}" title="Delete entry">${ic('x', 14)}</span></div>`;
+}
+function renderHist() {
+  const box = $('#hl'); if (!box) return;
+  const q = histQ.trim().toLowerCase();
+  const all = histLoad();
+  const list = all.filter((e) => !q || (e.title || '').toLowerCase().includes(q) || e.url.toLowerCase().includes(q)).sort((a, b) => b.t - a.t);
+  const map = new Map();                       // Reihenfolge = zuletzt besucht zuerst
+  for (const e of list) { const h = hostOf(e.url); if (!map.has(h)) map.set(h, []); map.get(h).push(e); }
+  let out = '';
+  for (const [h, es] of map) {
+    if (es.length < 2) { out += hRow(es[0]); continue; }          // einzelne Seite: normaler Eintrag
+    const open = q || histOpen.has(h);                            // ab 2 Einträgen derselben Website: Ordner
+    out += `<div class="hf ${open ? 'open' : ''}" data-a="hopen:${esc(h)}">${ic('chev', 16)}${ic('folder', 18)}<span class="l">${esc(h)}</span><span class="hc">${es.length}</span>
+      <span class="hx" data-a="hdelsite:${esc(h)}" title="Delete folder">${ic('x', 14)}</span></div>`;
+    if (open) out += `<div class="hkids">${es.map(hRow).join('')}</div>`;
+  }
+  box.innerHTML = out || `<div class="hempty">${q ? 'No results.' : 'No history yet.'}</div>`;
+  const n = $('#hn'); if (n) n.textContent = all.length + ' entries · ' + new Set(all.map((e) => hostOf(e.url))).size + ' websites';
+}
+const ICON_FALLBACK = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>';
+function updRow() {
+  const u = S.update;
+  if (!u.available) return `<div class="foot" style="margin-top:12px"><span>${u.error ? 'Update check failed' : 'NNBrowser is up to date'}</span><b data-a="checkUpdate" style="cursor:default">Check again</b></div>`;
+  const busy = u.state === 'downloading' || u.state === 'ready';
+  const label = u.state === 'downloading' ? u.progress + '%' : u.state === 'ready' ? 'Installer starting …' : u.state === 'error' ? 'Try again' : 'Update now';
+  return `<div class="upd"><div class="r"><span style="display:flex;align-items:center;gap:8px;min-width:0"><i class="d"></i><span>Update available (${esc(u.version)})</span></span>
+    <button class="btn pri" style="height:28px;padding:0 12px;font-size:12px;${busy ? 'opacity:.6;pointer-events:none' : ''}" data-a="startUpdate">${label}</button></div>
+    ${busy ? `<div class="pgw"><i style="width:${u.progress}%"></i></div>` : ''}
+    ${u.state === 'error' ? `<small>Error: ${esc(u.error)}</small>` : ''}</div>`;
+}
+const V = {
+  main: () => `<div class="panel menu">
+    <div class="it prof" data-a="v:profile">${avatar(S.profile, 24)}<span class="l">${esc(S.profile.name)}</span>${ic('chev', 16)}</div>
+    ${S.update.available ? `<div class="it" data-a="v:settings"><span class="av" style="width:20px;height:20px;background:#facc15"></span><span class="l">Update available (${esc(S.update.version)})</span></div>` : ''}
+    ${it('tab', 'New tab', { key: 'Ctrl+T', a: 'newTab' })}
+    ${it('hist', 'Reopen closed tab', { key: 'Ctrl+Shift+T', a: 'reopenTab' })}
+    ${it('win', 'New window', { key: 'Ctrl+N', a: 'newWindow' })}
+    ${it('inc', 'New Incognito window', { key: 'Ctrl+Shift+N', a: 'incognito' })}
+    <div class="sep"></div>
+    ${it('key', 'Passwords and autofill', { arrow: 1 })}
+    ${it('hist', 'History', { key: 'Ctrl+H', a: 'v:history' })}
+    ${it('dl', 'Downloads', { key: 'Ctrl+J', a: 'v:downloads' })}
+    ${it('star', 'Bookmarks and lists', { arrow: 1, a: 'toggleBookmarksBar' })}
+    ${it('grp', 'Tab groups', { arrow: 1 })}
+    ${it('ext', 'Extensions', { arrow: 1 })}
+    ${it('trash', 'Delete browsing data...', { key: 'Ctrl+Shift+Del' })}
+    <div class="sep"></div>
+    <div class="it zr">${ic('zoom')}<span class="l" style="flex:none">Zoom</span>
+      <div class="zbox"><span class="zb" data-a="zoom:-1">${ic('minus', 16)}</span><span class="zv" id="zv">${S.zoom}%</span><span class="zb" data-a="zoom:1">${ic('plus', 16)}</span><i class="vs"></i><span class="zb" data-a="fullscreen">${ic('full', 18)}</span></div></div>
+    <div class="sep"></div>
+    ${it('print', 'Print...', { key: 'Ctrl+P', a: 'print' })}
+    ${it('zoom', 'Search with image search')}
+    ${it('tr', 'Translate...', { dis: 1 })}
+    ${it('find', 'Find and edit', { arrow: 1 })}
+    ${it('cast', 'Cast, save and share', { arrow: 1 })}
+    ${it('tools', 'More tools', { arrow: 1, a: 'v:settings' })}
+    <div class="sep"></div>
+    ${it('info', 'NNBrowser About', { a: 'v:about' })}
+    ${it('gear', 'Settings', { a: 'v:settings' })}
+    ${it('exit', 'Exit', { a: 'exit' })}
+  </div>`,
+
+  profile: () => `<div class="panel pmenu">
+    <div class="card">${avatar(S.profile, 40)}<span>${esc(S.profile.name)}</span></div>
+    ${it('key', 'Passwords and autofill')}
+    ${it('pen', 'Customise profile', { a: 'v:edit' })}
+    ${it('gear', 'Google services settings')}
+    ${S.profiles.length > 1 ? '<div class="sep"></div>' + S.profiles.filter((p) => p.id !== S.profile.id)
+      .map((p) => `<div class="it" data-a="openProfile:${p.id}">${avatar(p, 20)}<span class="l">${esc(p.name)}</span></div>`).join('') : ''}
+    <div class="sep"></div>
+    ${it('padd', 'Add NNBrowser profile', { a: 'v:add' })}
+    ${it('guest', 'Open guest profile', { a: 'guest' })}
+    ${it('mng', 'Manage NNBrowser profiles', { a: 'v:manage' })}
+  </div>`,
+
+
+  settings: () => {
+    const st = S.settings;
+    return `<div class="panel set"><h3>Settings<span class="zb" data-a="closeOverlay" style="width:26px;height:26px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg></span></h3>
+    <div class="tools">
+      <div class="tool" data-a="home">${ic('hist', 16)}Home</div>
+      <div class="tool ${S.bookmarks.length ? '' : 'off'}" data-a="${S.bookmarks.length ? 'toggleBookmarksBar' : ''}" title="${S.bookmarks.length ? '' : 'No bookmarks yet'}">${ic('star', 16)}Bookmarks bar${st.bookmarksBar ? ' ✓' : ''}</div>
+      <div class="tool" data-a="sandbox">${ic('tools', 16)}Sandbox</div>
+      <div class="tool" data-a="inspect">${ic('find', 16)}Inspect page</div>
+      <div class="tool" data-a="console">${ic('info', 16)}Console</div>
+      <div class="tool" data-a="reopenTab">${ic('hist', 16)}Restore tab</div>
+    </div>
+    <div class="it zr" style="padding:0">${ic('zoom')}<span class="l" style="flex:none">Zoom</span>
+      <div class="zbox"><span class="zb" data-a="zoom:-1">${ic('minus', 16)}</span><span class="zv" id="zv">${S.zoom}%</span><span class="zb" data-a="zoom:1">${ic('plus', 16)}</span></div></div>
+    <div class="sep"></div>
+    <span class="lb">Appearance</span>
+    <div class="seg">${[['light', 'Light'], ['dark', 'Dark'], ['system', 'Auto']].map(([k, n]) => `<div class="${st.theme === k ? 'on' : ''}" data-a="set:theme:${k}">${n}</div>`).join('')}</div>
+    <span class="lb">Search engine</span>
+    <select class="fld" onchange="act('set:engine:'+this.value)">${S.engines.map((e) => `<option value="${e.key}" ${st.engine === e.key ? 'selected' : ''}>${e.name}</option>`).join('')}</select>
+    <span class="lb">Home page</span>
+    <input class="fld" placeholder="empty = New tab" value="${esc(st.homepage)}" oninput="cmd('setSetting',{k:'homepage',v:this.value})">
+    <div class="swr"><div><span style="font-size:12px;font-weight:500;color:var(--dim)">Show bars at the bottom</span><small>Tabs, address bar and bookmarks at the bottom edge</small></div>
+      <div class="sw2 ${st.barsBottom ? 'on' : ''}" data-a="set:barsBottom:${!st.barsBottom}"></div></div>
+    <div class="sep"></div>
+    ${updRow()}
+    <div class="foot"><span>NNBrowser v${S.version} · <b data-a="v:about">About</b></span></div>
+    <div class="foot" style="margin-top:6px"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(S.dataPath)}</span><b data-a="openDataFolder" title="Open data folder">Open</b></div>
+    </div>`;
+  },
+
+  history: () => `<div class="panel hist"><div class="hh"><h3>History<span class="zb" data-a="closeOverlay" style="width:26px;height:26px">${ic('x', 12)}</span></h3>
+    <input class="fld" id="hq" placeholder="Search history" value="${esc(histQ)}" oninput="histQ=this.value;renderHist()" autocomplete="off" spellcheck="false">
+    ${S.mode && S.mode !== 'normal' ? '<div class="hnote">History is not saved in this mode.</div>' : ''}
+    <div class="hbar"><span id="hn"></span><b data-a="hclear">Clear history</b></div></div><div id="hl"></div></div>`,
+
+  downloads: () => { const l = S.downloads || []; return `<div class="panel hist"><div class="hh"><h3>Downloads<span class="zb" data-a="closeOverlay" style="width:26px;height:26px">${ic('x', 12)}</span></h3>
+    <div class="hbar"><span>${l.length} ${l.length === 1 ? 'item' : 'items'}</span><b data-a="clearDownloads">Clear list</b></div></div>
+    <div style="padding:0 8px">${l.length ? l.map(dRow).join('') : '<div class="hempty">No downloads yet.</div>'}</div></div>`; },
+
+  about: () => `<div class="panel modal" style="width:360px"><div style="display:flex;gap:12px;align-items:center;margin-bottom:16px">
+    <span class="av" style="width:44px;height:44px;border-radius:12px;background:var(--acc);color:var(--accfg);overflow:hidden"><img src="logo.ico" width="44" height="44" style="object-fit:contain" onerror="this.replaceWith(document.createRange().createContextualFragment(ICON_FALLBACK))"></span>
+    <div><div style="font-size:16px;font-weight:600">NNBrowser</div><div style="font-size:11px;color:var(--dim)">Version ${S.version}</div></div></div>
+    <div class="ab"><span>Design</span><b>Julian442</b></div>
+    <div class="ab"><span>Coding</span><b>BenKormos</b></div>
+    <div class="row"><button class="btn pri" data-a="closeOverlay">Close</button></div></div>`,
+  edit: () => editor('Customise profile'),
+  add: () => editor('Add NNBrowser profile'),
+
+  manage: () => `<div class="panel modal"><h2>Who's using NNBrowser?</h2><div class="grid">
+    ${S.profiles.map((p) => `<div class="pc" data-a="openProfile:${p.id}">${avatar(p, 72)}<span>${esc(p.name)}</span></div>`).join('')}
+    <div class="pc" data-a="v:add"><span class="av" style="width:72px;height:72px;background:#1c1b1f;color:#a8c7fa">${ic('plus', 30)}</span><span>Add</span></div>
+  </div><div class="row"><button class="btn" data-a="closeOverlay">Close</button></div></div>`,
+};
+function editor(title) {
+  return `<div class="panel modal" style="width:380px"><h2>${title}</h2>
+    <div style="display:flex;gap:16px;align-items:center">
+      <div data-a="pick" title="Choose picture" style="cursor:default">${avatar(draft, 72)}</div>
+      <div style="flex:1"><input class="name" id="nm" maxlength="24" placeholder="Name" value="${esc(draft.name)}" oninput="draft.name=this.value" autofocus>
+      <div style="display:flex;gap:8px;margin-top:10px"><button class="btn" style="height:30px;padding:0 14px" data-a="pick">Upload picture</button>
+      ${draft.image ? '<button class="btn" style="height:30px;padding:0 14px" data-a="noimg">Remove</button>' : ''}</div></div></div>
+    <div class="sw">${PAL.map((c) => `<i data-a="color:${c}" class="${draft.color === c && !draft.image ? 'on' : ''}" style="background:${c}"></i>`).join('')}</div>
+    <div class="row">${draft.id && S.profiles.length > 1 ? '<button class="btn red" data-a="del" style="margin-right:auto">Delete</button>' : ''}
+      <button class="btn" data-a="closeOverlay">Cancel</button><button class="btn pri" data-a="save">Save</button></div></div>`;
+}
+
+function go(v) {
+  view = v;
+  if (v === 'history') histQ = '';
+  if (v === 'edit') draft = { ...S.profile };
+  if (v === 'add') draft = { name: '', color: PAL[S.profiles.length % PAL.length], image: null };
+  render();
+}
+function render() {
+  try { applyAppFont(S.settings); } catch (_) {}
+  document.documentElement.dataset.theme = S.settings.theme === 'system' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : S.settings.theme;
+  document.body.classList.toggle('bot', !!S.settings.barsBottom);
+  $('#bd').className = ['edit', 'add', 'manage', 'about'].includes(view) ? 'dim' : '';
+  $('#app').innerHTML = V[view]();
+  if (view === 'history') { renderHist(); const q = $('#hq'); if (q) q.focus(); }
+}
+async function act(a) {
+  const [n, ...r] = a.split(':'), x = r.join(':');
+  if (n === 'v') return go(x);
+  if (n === 'hopen') { histOpen.has(x) ? histOpen.delete(x) : histOpen.add(x); return renderHist(); }
+  if (n === 'hgo') { await cmd('go', x); return cmd('closeOverlay'); }
+  if (n === 'hdel') { histSave(histLoad().filter((e) => String(e.id) !== x)); return renderHist(); }
+  if (n === 'hdelsite') { histSave(histLoad().filter((e) => hostOf(e.url) !== x)); histOpen.delete(x); return renderHist(); }
+  if (n === 'hclear') { histSave([]); histOpen.clear(); return renderHist(); }
+  if (n === 'set') {
+    const [k, ...vv] = x.split(':'); let v = vv.join(':'); if (v === 'true') v = true; if (v === 'false') v = false;
+    S.settings[k] = v; await cmd('setSetting', { k, v }); return render();
+  }
+  if (n === 'zoom') { const z = await cmd('zoom', +x); $('#zv').textContent = z + '%'; return; }
+  if (n === 'pick') { const img = await cmd('pickImage'); if (img) { draft.image = img; render(); } return; }
+  if (n === 'noimg') { draft.image = null; return render(); }
+  if (n === 'color') { draft.color = x; draft.image = null; return render(); }
+  if (n === 'save') return cmd('saveProfile', draft);
+  if (n === 'del') return cmd('deleteProfile', draft.id);
+  cmd(n, x || undefined);
+}
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-a]');
+  if (el && el.dataset.a) act(el.dataset.a);
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') cmd('closeOverlay'); });
+api.on('show', ({ view: v, state }) => { S = state; go(v); });
+api.on('state', (state) => {
+  if (!S) return;
+  const old = JSON.stringify(S.update), hp = S.settings.homepage;
+  S = state; S.settings.homepage = hp;
+  const typing = ['INPUT', 'SELECT'].includes(document.activeElement && document.activeElement.tagName);
+  if (view === 'downloads') render();   // Fortschritt live
+  if ((view === 'settings' || view === 'main') && old !== JSON.stringify(S.update) && !typing) render();
+});
+</script>
+</body></html>

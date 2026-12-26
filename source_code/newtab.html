@@ -1,0 +1,605 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>New tab</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="nt">
+<script src="appearance.js"></script>
+
+<div id="root" data-start-root="1">
+  <form id="f"><div id="stack">
+    <h1>NNBrowser</h1>
+    <div class="q-wrap"><img id="q-logo" alt="" draggable="false"><input id="q" autofocus autocomplete="off"></div>
+    <div id="favs"></div>
+  </div></form>
+</div>
+<div class="start-credit" id="credit"></div>
+<button class="edit-homepage-btn" onclick="openHomepageEditor()" title="Change the background and design of the start page">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>Edit homepage
+</button>
+
+<!-- FAVORIT HINZUFÜGEN -->
+<div id="fav-modal" class="nt-hidden" onmousedown="if(event.target===this) closeFavDialog()">
+  <div class="nt-panel sm">
+    <div class="nt-head">
+      <h3>Add favorite</h3>
+      <button class="nt-x" onclick="closeFavDialog()" title="Close">✕</button>
+    </div>
+    <label class="nt-lbl" for="fav-url">Address</label>
+    <input class="nt-field" id="fav-url" placeholder="example.com" autocomplete="off" spellcheck="false">
+    <label class="nt-lbl" for="fav-name" style="margin-top:12px">Name (optional)</label>
+    <input class="nt-field" id="fav-name" placeholder="My site" autocomplete="off" maxlength="60">
+    <p id="fav-err" class="nt-err"></p>
+    <div class="nt-foot"><button class="nt-btn pri" onclick="submitFav()">Add</button></div>
+  </div>
+</div>
+
+<!-- HOMEPAGE BEARBEITEN -->
+<div id="homepage-edit-modal" class="nt-hidden" onmousedown="if(event.target===this) closeHomepageEditor()">
+  <div class="nt-panel">
+    <div class="nt-head">
+      <h3>Edit homepage</h3>
+      <button class="nt-x" onclick="closeHomepageEditor()" title="Close">✕</button>
+    </div>
+
+    <label class="nt-lbl">Background</label>
+    <div class="nt-seg" id="bg-mode-seg">
+      <button class="bg-mode-btn" data-bg-mode="style" onclick="setStartBgMode('style')" title="Gradient schemes with custom colors">Style</button>
+      <button class="bg-mode-btn" data-bg-mode="spotlight" onclick="setStartBgMode('spotlight')" title="Windows Spotlight images">Spotlight</button>
+      <button class="bg-mode-btn" data-bg-mode="landscape" onclick="setStartBgMode('landscape')" title="Landscape images">Landscape</button>
+      <button class="bg-mode-btn" data-bg-mode="image" onclick="setStartBgMode('image')" title="Upload your own image">Own image</button>
+      <button class="bg-mode-btn" data-bg-mode="color" onclick="setStartBgMode('color')" title="Solid color">Color</button>
+    </div>
+    <div id="bg-preview" style="aspect-ratio:16/9"><span id="bg-preview-empty">No background</span></div>
+
+    <!-- Spotlight / Landscape -->
+    <div id="bg-panel-remote" class="nt-hidden nt-pad nt-row">
+      <p id="bg-remote-hint" class="nt-note"></p>
+      <button class="nt-btn" onclick="refreshRemoteBackground()">⟳ Another image</button>
+    </div>
+
+    <!-- Eigenes Bild -->
+    <div id="bg-panel-image" class="nt-hidden nt-pad">
+      <p class="nt-note">PNG, JPG or WebP. At least 1280×720 (720p), at most 3840×2160 (4K).</p>
+      <p id="bg-error" class="nt-err"></p>
+      <input type="file" id="bg-file-input" accept="image/png,image/jpeg,image/webp" class="nt-hidden" onchange="handleStartBgUpload(this)">
+      <div class="nt-btns">
+        <button class="nt-btn" onclick="document.getElementById('bg-file-input').click()">⬆ Upload image</button>
+        <button class="nt-btn red" id="bg-remove-btn" onclick="removeStartBackground()">Remove image</button>
+      </div>
+    </div>
+
+    <!-- Volltonfarbe -->
+    <div id="bg-panel-color" class="nt-hidden nt-pad"><div id="bg-swatches"></div></div>
+
+    <!-- Stil: Schemas + eigene Farben + Schriftart -->
+    <div id="bg-panel-style" class="nt-hidden">
+      <h4 style="margin-top:20px">Scheme</h4>
+      <div id="theme-grid" class="theme-grid"></div>
+      <h4>Custom colors</h4>
+      <div class="nt-color-row">
+        <label><input type="color" id="design-c1" class="color-chip" oninput="setDesignColor('c1', this.value)">Start color</label>
+        <label><input type="color" id="design-c2" class="color-chip" oninput="setDesignColor('c2', this.value)">End color</label>
+        <div id="design-grad-bar"></div>
+      </div>
+      <p class="nt-note" style="margin-top:8px">Replaces the colors of the selected scheme. Clicking a scheme resets them.</p>
+    </div>
+
+    <!-- Schriftart (gilt für jeden Hintergrund) -->
+    <h4>Font</h4>
+    <div class="design-row" style="padding-top:0"><span>Applies to</span>
+      <div class="nt-seg design-seg" data-key="fontScope"><button data-v="start" onclick="updateDesign({fontScope:'start'})">Start page</button><button data-v="all" onclick="updateDesign({fontScope:'all'})">Whole app</button></div></div>
+    <div id="font-grid" class="font-grid"></div>
+
+    <!-- Anpassen -->
+    <div id="bg-panel-design">
+      <h4>Customize</h4>
+      <div class="design-row" id="row-angle"><span>Gradient direction</span><span class="design-ctrl"><input type="range" id="design-angle" min="0" max="360" step="5" oninput="updateDesign({angle:+this.value})"><b id="design-angle-val" class="design-val"></b></span></div>
+      <div class="design-row" id="row-glow"><span>Background glow</span><span class="design-ctrl"><input type="range" id="design-glow" min="0" max="100" step="1" oninput="updateDesign({glow:+this.value})"><b id="design-glow-val" class="design-val"></b></span></div>
+      <div class="design-row"><span>Corner radius</span><span class="design-ctrl"><input type="range" id="design-radius" min="0" max="25" step="1" oninput="updateDesign({radius:+this.value})"><b id="design-radius-val" class="design-val"></b></span></div>
+      <div class="design-row"><span>Spacing</span>
+        <div class="nt-seg design-seg" data-key="spacing"><button data-v="compact" onclick="updateDesign({spacing:'compact'})">Compact</button><button data-v="normal" onclick="updateDesign({spacing:'normal'})">Normal</button><button data-v="airy" onclick="updateDesign({spacing:'airy'})">Airy</button></div></div>
+      <div class="design-row"><span>Font size</span>
+        <div class="nt-seg design-seg" data-key="size"><button data-v="small" onclick="updateDesign({size:'small'})">Small</button><button data-v="normal" onclick="updateDesign({size:'normal'})">Normal</button><button data-v="large" onclick="updateDesign({size:'large'})">Large</button></div></div>
+      <div class="design-row"><span>Animations</span><label class="nt-switch"><input type="checkbox" id="design-anim" onchange="updateDesign({anim:this.checked})"><i></i></label></div>
+      <button class="nt-btn" style="margin-top:14px" onclick="resetDesign()">Reset design</button>
+    </div>
+
+    <div class="nt-foot"><button class="nt-btn pri" onclick="closeHomepageEditor()">Done</button></div>
+  </div>
+</div>
+
+<script>
+  /* ---------- Suche ---------- */
+  const p = new URLSearchParams(location.search);
+  let a = p.get('a') || 'https://www.google.com/search?q=', n = p.get('n') || 'Google';
+  const q = document.getElementById('q');
+  const qLogo = document.getElementById('q-logo');
+  let engSig = '';
+  function applyEngine(e) {            // Name + Logo der Suchmaschine in der Suchleiste
+    if (!e) return;
+    const sig = (e.key || '') + '|' + (e.name || '') + '|' + (e.url || '');
+    if (sig === engSig) return;        // nichts geändert -> kein Flackern
+    engSig = sig;
+    a = e.url || a; n = e.name || n;
+    q.placeholder = 'Search ' + n + ' or type a URL';
+    let host = e.host || '';
+    if (!host) { try { host = new URL(a).hostname; } catch (_) {} }
+    qLogo.style.display = 'none';
+    if (host) {
+      qLogo.onload = () => { qLogo.style.display = 'block'; };
+      qLogo.onerror = () => { qLogo.style.display = 'none'; };
+      qLogo.src = 'https://www.google.com/s2/favicons?sz=64&domain=' + encodeURIComponent(host);
+    }
+    q.classList.toggle('has-logo', !!host);
+  }
+  applyEngine({ url: a, name: n });
+  try {
+    if (window.nnStart && window.nnStart.onEngine) window.nnStart.onEngine(applyEngine);
+    if (window.nnStart && window.nnStart.getEngine) {
+      window.nnStart.getEngine().then(applyEngine).catch(() => {});
+    }
+  } catch (_) {}
+  document.getElementById('f').onsubmit = (e) => {
+    e.preventDefault();
+    const v = q.value.trim(); if (!v) return;
+    if (!/\s/.test(v) && /^(https?:\/\/|[\w-]+(\.[\w-]+)+)/i.test(v)) location.href = /^https?:/i.test(v) ? v : 'https://' + v;
+    else location.href = a + encodeURIComponent(v);
+  };
+
+  /* ---------- Favoriten als Kacheln (Icon oben, Name darunter) ---------- */
+  let favSig = '';
+  async function loadFavs() {
+    const box = document.getElementById('favs');
+    let r = null;
+    try { if (window.nnStart && window.nnStart.getBookmarks) r = await window.nnStart.getBookmarks(); } catch (_) {}
+    const sig = JSON.stringify(r);
+    if (sig === favSig) return;        // unverändert -> nicht neu aufbauen
+    favSig = sig;
+    box.textContent = '';
+    if (!r || !r.show) return;
+    r.items.forEach((b) => {
+      let host = '';
+      try { host = new URL(b.url).hostname.replace(/^www\./, ''); } catch (_) {}
+      const title = b.title && b.title !== b.url ? b.title : (host || b.url);
+      const a = document.createElement('a');
+      a.className = 'fav'; a.href = b.url; a.title = b.title + '\n' + b.url;
+      const ico = document.createElement('span'); ico.className = 'fav-ico';
+      const letter = document.createElement('b'); letter.textContent = (host || title).charAt(0).toUpperCase();
+      ico.appendChild(letter);
+      if (host) {
+        const img = new Image();
+        img.alt = ''; img.draggable = false;
+        img.onload = () => { if (img.naturalWidth > 16) { letter.remove(); ico.appendChild(img); } };
+        img.src = 'https://www.google.com/s2/favicons?sz=64&domain=' + encodeURIComponent(host);
+      }
+      const t = document.createElement('span'); t.className = 'fav-t'; t.textContent = title;
+      const x = document.createElement('button');
+      x.type = 'button'; x.className = 'fav-x'; x.textContent = '✕'; x.title = 'Remove';
+      x.onclick = async (ev) => {
+        ev.preventDefault(); ev.stopPropagation();
+        try { await window.nnStart.removeBookmark(b.url); } catch (_) {}
+        loadFavs();
+      };
+      a.append(ico, t, x);
+      box.appendChild(a);
+    });
+    const add = document.createElement('button');
+    add.type = 'button'; add.className = 'fav add'; add.onclick = openFavDialog; add.title = 'Add favorite';
+    const aico = document.createElement('span'); aico.className = 'fav-ico'; aico.innerHTML = '<b>+</b>';
+    const at = document.createElement('span'); at.className = 'fav-t'; at.textContent = 'Add';
+    add.append(aico, at);
+    box.appendChild(add);
+  }
+  function openFavDialog() {
+    $('fav-url').value = ''; $('fav-name').value = ''; $('fav-err').textContent = '';
+    $('fav-modal').classList.remove('nt-hidden');
+    setTimeout(() => $('fav-url').focus(), 30);
+  }
+  function closeFavDialog() { $('fav-modal').classList.add('nt-hidden'); q.focus(); }
+  async function submitFav() {
+    let r = null;
+    try { r = await window.nnStart.addBookmark({ url: $('fav-url').value, title: $('fav-name').value }); } catch (_) {}
+    if (!r || !r.ok) { $('fav-err').textContent = (r && r.error) || 'Could not add the favorite.'; return; }
+    closeFavDialog(); loadFavs();
+  }
+  ['fav-url', 'fav-name'].forEach((id) => document.getElementById(id).addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); submitFav(); }
+    else if (e.key === 'Escape') closeFavDialog();
+  }));
+  loadFavs();
+  // Live-Updates: Push vom Hauptprozess + Sicherheitsnetz (kurzes Abfragen), falls eine Nachricht verloren geht
+  const refreshLive = () => {
+    loadFavs();
+    try { if (window.nnStart && window.nnStart.getEngine) window.nnStart.getEngine().then(applyEngine).catch(() => {}); } catch (_) {}
+  };
+  try { if (window.nnStart && window.nnStart.onBookmarks) window.nnStart.onBookmarks(loadFavs); } catch (_) {}
+  window.addEventListener('focus', refreshLive);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshLive(); });
+  setInterval(() => { if (!document.hidden) refreshLive(); }, 1500);
+
+  /* ---------- Homepage bearbeiten (aus dem alten NetzNetz übernommen) ---------- */
+  const $ = (id) => document.getElementById(id);
+  const BG_MIN_W = 1280, BG_MIN_H = 720;     // 720p
+  const BG_MAX_W = 3840, BG_MAX_H = 2160;    // 4K
+  let startBgUrl = null;                      // eigenes Bild (Blob-URL aus IndexedDB)
+  let startBgMode = localStorage.getItem('nb_start_bg_mode');   // style | spotlight | landscape | image | color
+  let startBgColor = localStorage.getItem('nb_start_bg_color') || '#1e293b';
+  let startBgRemoteUrl = null, startBgRemoteInfo = null;
+  let startBgSpotlightFallback = false, startBgNoImages = false;
+  let bgRefreshToken = 0;
+  const bgLists = { spotlight: null, landscape: null };
+  const BG_COLOR_PRESETS = ['#0f172a', '#1e293b', '#14532d', '#7c2d12', '#4c1d95', '#be123c', '#0ea5a4', '#e2e8f0'];
+
+  const START_THEMES = [
+    { id: 'sakura',        name: 'Sakura',        desc: 'Pink and plum blossom',          base: ['#2a1030', '#4a1850'], c1: '#ff4d8d', c2: '#a855f7' },
+    { id: 'nebula',        name: 'Nebula',        desc: 'Purple to blue, classic',         base: ['#14102a', '#0b1226'], c1: '#8b5cf6', c2: '#3b82f6' },
+    { id: 'daemmerung',    name: 'Dusk',     desc: 'Deep violet with indigo',       base: ['#1b0f2e', '#0d0a1a'], c1: '#a855f7', c2: '#6366f1' },
+    { id: 'ozean',         name: 'Ocean',         desc: 'Violet meets sky blue',       base: ['#0d1530', '#0a1a26'], c1: '#6366f1', c2: '#22d3ee' },
+    { id: 'sternenhimmel', name: 'Starry Sky', desc: 'Stars over midnight blue',    base: ['#0a1230', '#101a38'], c1: '#60a5fa', c2: '#6366f1', fx: 'stars' },
+    { id: 'prisma',        name: 'Prism',        desc: 'Muted violet aurora', base: ['#17121f', '#0c0a12'], c1: '#8b7cf6', c2: '#6d5bd0' },
+    { id: 'neonwelle',     name: 'Neon Wave',     desc: 'Cyan edge on deep black',      base: ['#05090c', '#02080a'], c1: '#22d3ee', c2: '#0d9488' },
+    { id: 'alpin',         name: 'Alpine',         desc: 'Misty green at high altitude',        base: ['#0f2318', '#1b2e22'], c1: '#34d399', c2: '#4ade80' },
+    { id: 'terminal',      name: 'Terminal',      desc: 'Phosphor green on black',        base: ['#020a04', '#031208'], c1: '#22c55e', c2: '#16a34a', fx: 'scan' },
+    { id: 'glut',          name: 'Ember',          desc: 'Warm red and amber',        base: ['#2a0f0a', '#150a08'], c1: '#ef4444', c2: '#f59e0b' },
+    { id: 'mitternacht',   name: 'Midnight',   desc: 'Deep black with violet-blue',    base: ['#0a0a14', '#05060c'], c1: '#6366f1', c2: '#3b82f6' },
+    { id: 'hell',          name: 'Light',          desc: 'Light lavender',                 base: ['#f1edff', '#e4e9ff'], c1: '#a78bfa', c2: '#60a5fa', light: true }
+  ];
+  const DESIGN_DEFAULT = { theme: 'nebula', c1: null, c2: null, angle: 135, glow: 60, radius: 25, spacing: 'normal', size: 'normal', anim: true, font: '', fontScope: 'all' };
+  let design = (() => {
+    try { return Object.assign({}, DESIGN_DEFAULT, JSON.parse(localStorage.getItem('nb_start_design') || '{}')); }
+    catch (_) { return Object.assign({}, DESIGN_DEFAULT); }
+  })();
+  let fontPreviewsLoaded = false;
+
+  function saveDesign() { try { localStorage.setItem('nb_start_design', JSON.stringify(design)); } catch (_) {} }
+  function hexToRgb(h) { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+  function mixHex(a, b, t) {
+    const A = hexToRgb(a), B = hexToRgb(b);
+    return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join('');
+  }
+  function getTheme(id) { return START_THEMES.find(t => t.id === id) || START_THEMES[1]; }
+
+  // Baut den Hintergrund eines Schemas (mehrere Ebenen). animated = Leuchtflecken driften langsam.
+  function buildThemeBg(d, animated) {
+    const t = getTheme(d.theme);
+    const c1 = d.c1 || t.c1, c2 = d.c2 || t.c2;
+    const a = Math.max(0, Math.min(1, d.glow / 100)) * 0.75;
+    const rad = d.angle * Math.PI / 180, dx = Math.sin(rad), dy = -Math.cos(rad);
+    const p1 = [50 - dx * 48, 50 - dy * 48], p2 = [50 + dx * 48, 50 + dy * 48];
+    const rgba = (hex, al) => { const [r, g, b] = hexToRgb(hex); return `rgba(${r},${g},${b},${al})`; };
+    const L = [];
+    if (t.fx === 'stars') {
+      [[8,18],[17,64],[26,32],[34,82],[44,14],[52,56],[61,28],[69,76],[77,40],[85,12],[91,60],[96,86],[13,90],[58,92],[40,44],[72,8]].forEach(([x, y], i) => {
+        const sz = i % 3 ? 1 : 1.6;
+        L.push({ img: `radial-gradient(${sz}px ${sz}px at ${x}% ${y}%, rgba(255,255,255,${i % 2 ? 0.55 : 0.9}), transparent 100%)` });
+      });
+    }
+    if (t.fx === 'scan') L.push({ img: 'repeating-linear-gradient(0deg, rgba(0,0,0,0.30) 0 1px, transparent 1px 3px)' });
+    L.push({ img: `radial-gradient(ellipse 65% 75% at ${p1[0].toFixed(1)}% ${p1[1].toFixed(1)}%, ${rgba(c1, a)}, transparent 70%)`, drift: true, a: '0% 0%', b: '100% 100%' });
+    L.push({ img: `radial-gradient(ellipse 65% 75% at ${p2[0].toFixed(1)}% ${p2[1].toFixed(1)}%, ${rgba(c2, a * 0.85)}, transparent 70%)`, drift: true, a: '100% 100%', b: '0% 0%' });
+    L.push({ img: `linear-gradient(${d.angle}deg, ${mixHex(t.base[0], c1, 0.1)}, ${mixHex(t.base[1], c2, 0.12)})` });
+    return {
+      image: L.map(l => l.img).join(', '),
+      size: L.map(l => animated && l.drift ? '140% 140%' : '100% 100%').join(', '),
+      pos: L.map(l => animated && l.drift ? l.a : '0% 0%').join(', '),
+      pa: L.map(l => l.drift ? l.a : '0% 0%').join(', '),
+      pb: L.map(l => l.drift ? l.b : '0% 0%').join(', '),
+      light: !!t.light, c1, c2
+    };
+  }
+
+  // Abstände, Rundung, Schrift, Animationen (CSS-Variablen)
+  function applyDesign() {
+    const r = document.documentElement;
+    const gap = { compact: 14, normal: 28, airy: 44 }[design.spacing] || 28;
+    r.style.setProperty('--sr', design.radius + 'px');
+    r.style.setProperty('--start-gap', gap + 'px');
+    r.style.setProperty('--start-zoom', { small: 0.9, normal: 1, large: 1.15 }[design.size] || 1);
+    r.classList.toggle('no-anim', !design.anim);
+    applyAppFont();   // Schriftart (siehe appearance.js)
+  }
+  // Schriftart an den Main-Prozess melden, damit "Whole app" auch Tabs, Menüs und Einstellungen erreicht
+  function syncFontToApp() { try { if (window.nnStart) window.nnStart.setFont({ font: design.font, scope: design.fontScope }); } catch (_) {} }
+  function updateDesign(patch) {
+    Object.assign(design, patch); saveDesign(); applyDesign(); applyStartBackground();
+    if ('font' in patch || 'fontScope' in patch) syncFontToApp();
+  }
+  function selectTheme(id) { if (startBgMode !== 'style') setStartBgMode('style'); updateDesign({ theme: id, c1: null, c2: null }); }
+  function setDesignColor(key, v) {
+    if (!/^#[0-9a-f]{6}$/i.test(v)) return;
+    if (startBgMode !== 'style') setStartBgMode('style');
+    updateDesign({ [key]: v.toLowerCase() });
+  }
+  function selectFont(name) { updateDesign({ font: name === 'Geist' ? '' : name }); }
+  function resetDesign() { design = Object.assign({}, DESIGN_DEFAULT); saveDesign(); applyDesign(); applyStartBackground(); syncFontToApp(); }
+
+  function renderThemeGrid() {
+    $('theme-grid').innerHTML = START_THEMES.map(t => {
+      const b = buildThemeBg({ theme: t.id, c1: null, c2: null, angle: 135, glow: 60 }, false);
+      const bar = (w, c) => `<i class="theme-bar" style="width:${w}%;background:${c}"></i>`;
+      return `<button class="theme-card" data-id="${t.id}" onclick="selectTheme('${t.id}')">
+        <div class="theme-prev" style="background-image:${b.image};background-size:${b.size};background-position:${b.pos}">
+          ${bar(72, t.c1)}${bar(42, t.light ? 'rgba(0,0,0,0.25)' : 'rgba(255,255,255,0.3)')}${bar(58, t.c2)}
+          <span class="theme-check">✓</span>
+        </div>
+        <div class="theme-name">${t.name}</div>
+        <div class="theme-desc">${t.desc}</div>
+      </button>`;
+    }).join('');
+  }
+  function renderFontGrid() {
+    $('font-grid').innerHTML = FONT_LIST.map(f =>
+      `<button class="font-card" data-font="${f.n}" onclick="selectFont('${f.n}')" style="font-family:${fontStack(f.n)}">
+        <span class="font-aa">Aa</span><span class="font-name">${f.l || f.n}</span>
+      </button>`).join('');
+  }
+  function syncDesignUi() {
+    const b = buildThemeBg(design, false);
+    $('design-angle').value = design.angle;   $('design-angle-val').textContent = design.angle + '°';
+    $('design-glow').value = design.glow;     $('design-glow-val').textContent = design.glow + ' %';
+    $('design-radius').value = design.radius; $('design-radius-val').textContent = design.radius + ' px';
+    $('design-c1').value = b.c1; $('design-c2').value = b.c2;
+    $('design-grad-bar').style.background = `linear-gradient(90deg, ${b.c1}, ${b.c2})`;
+    $('design-anim').checked = !!design.anim;
+    document.querySelectorAll('.design-seg').forEach(seg => seg.querySelectorAll('button').forEach(btn =>
+      btn.classList.toggle('on', btn.dataset.v === String(design[seg.dataset.key]))));
+    document.querySelectorAll('.theme-card').forEach(c => c.classList.toggle('active', startBgMode === 'style' && c.dataset.id === design.theme));
+    const cur = design.font || 'Geist';
+    document.querySelectorAll('.font-card').forEach(c => c.classList.toggle('active', c.dataset.font === cur));
+    if (!fontPreviewsLoaded) { fontPreviewsLoaded = true; FONT_LIST.forEach(f => loadFont(f.n)); }
+    ['row-angle', 'row-glow'].forEach(id => $(id).classList.toggle('nt-hidden', startBgMode !== 'style'));
+  }
+
+  function idbRequest(mode, fn) {
+    return new Promise((resolve, reject) => {
+      const open = indexedDB.open('nn_browser', 1);
+      open.onupgradeneeded = () => open.result.createObjectStore('kv');
+      open.onerror = () => reject(open.error);
+      open.onsuccess = () => {
+        const db = open.result;
+        const tx = db.transaction('kv', mode);
+        const req = fn(tx.objectStore('kv'));
+        tx.oncomplete = () => { db.close(); resolve(req.result); };
+        tx.onerror = tx.onabort = () => { db.close(); reject(tx.error); };
+      };
+    });
+  }
+  function isDarkColor(hex) {
+    const m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
+    if (!m) return true;
+    const n = parseInt(m[1], 16);
+    return (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255 < 0.6;
+  }
+  function currentBgImage() {
+    if (startBgMode === 'image') return startBgUrl;
+    if (startBgMode === 'spotlight' || startBgMode === 'landscape') return startBgRemoteUrl;
+    return null;
+  }
+
+  function styleStartRoot(el) {
+    el.classList.remove('has-bg', 'has-bg-light', 'bg-animated');
+    el.style.backgroundColor = '';
+    el.style.backgroundImage = '';
+    el.style.backgroundSize = '';
+    el.style.backgroundPosition = '';
+    const img = currentBgImage();
+    if (img) {
+      el.classList.add('has-bg');
+      el.style.backgroundSize = 'cover';
+      el.style.backgroundPosition = 'center';
+      el.style.backgroundImage = `linear-gradient(rgba(0,0,0,0.32), rgba(0,0,0,0.32)), url("${img}")`;
+    } else if (startBgMode === 'style') {
+      const b = buildThemeBg(design, !!design.anim);
+      el.style.backgroundImage = b.image;
+      el.style.backgroundSize = b.size;
+      el.style.backgroundPosition = b.pos;
+      if (design.anim) { el.style.setProperty('--pa', b.pa); el.style.setProperty('--pb', b.pb); el.classList.add('bg-animated'); }
+      el.classList.add(b.light ? 'has-bg-light' : 'has-bg');
+    } else if (startBgMode === 'color') {
+      el.style.backgroundColor = startBgColor;
+      el.classList.add(isDarkColor(startBgColor) ? 'has-bg' : 'has-bg-light');
+    }
+    const remote = startBgMode === 'spotlight' || startBgMode === 'landscape';
+    $('credit').textContent = (remote && img && startBgRemoteInfo)
+      ? [startBgRemoteInfo.title, startBgRemoteInfo.copyright].filter(Boolean).join(' · ') : '';
+    // Bei Bild/Verlauf/Farbe: Bedienelemente unten passend zum Hintergrund einfärben
+    const cls = el.classList.contains('has-bg') ? 'has-bg' : el.classList.contains('has-bg-light') ? 'has-bg-light' : '';
+    const btn = document.querySelector('.edit-homepage-btn');
+    btn.classList.remove('has-bg', 'has-bg-light');
+    btn.style.cssText = ''; $('credit').style.cssText = '';
+    if (cls) {
+      const dark = cls === 'has-bg';
+      btn.style.cssText = `--in:${dark ? 'rgba(18,18,28,.55)' : 'rgba(255,255,255,.78)'};--fg:${dark ? '#f5f6fb' : '#1b1c26'};--bd:${dark ? 'rgba(255,255,255,.2)' : 'rgba(0,0,0,.12)'}`;
+      $('credit').style.cssText = `--dim:${dark ? 'rgba(255,255,255,.72)' : '#4a4d5c'}`;
+    }
+  }
+
+  function applyStartBackground() {
+    styleStartRoot($('root'));
+    const preview = $('bg-preview');
+    const img = currentBgImage();
+    if (startBgMode === 'style') {
+      const b = buildThemeBg(design, false);
+      preview.style.backgroundImage = b.image;
+      preview.style.backgroundSize = b.size;
+      preview.style.backgroundPosition = b.pos;
+    } else {
+      preview.style.backgroundSize = '';
+      preview.style.backgroundPosition = '';
+      preview.style.backgroundImage = img ? `url("${img}")` : '';
+    }
+    preview.style.aspectRatio = startBgMode === 'style' ? '16 / 5' : '16 / 9';
+    preview.style.backgroundColor = startBgMode === 'color' ? startBgColor : '';
+    const empty = $('bg-preview-empty');
+    const loading = (startBgMode === 'spotlight' || startBgMode === 'landscape') && !startBgNoImages;
+    const msgs = { image: 'No custom image set', spotlight: '', landscape: '', color: '' };
+    empty.textContent = startBgNoImages ? 'No images available' : (loading ? 'Loading image…' : (msgs[startBgMode] || ''));
+    empty.classList.toggle('nt-hidden', !!img || startBgMode === 'color' || startBgMode === 'style');
+    $('bg-remove-btn').disabled = !startBgUrl;
+    updateBgEditorUi();
+  }
+
+  function updateBgEditorUi() {
+    document.querySelectorAll('.bg-mode-btn').forEach(btn => btn.classList.toggle('on', btn.dataset.bgMode === startBgMode));
+    const remote = startBgMode === 'spotlight' || startBgMode === 'landscape';
+    const setHidden = (id, hide) => $(id).classList.toggle('nt-hidden', hide);
+    setHidden('bg-panel-remote', !remote);
+    setHidden('bg-panel-image', startBgMode !== 'image');
+    setHidden('bg-panel-color', startBgMode !== 'color');
+    setHidden('bg-panel-style', startBgMode !== 'style');
+    syncDesignUi();
+    const hint = $('bg-remote-hint');
+    if (startBgNoImages) hint.textContent = 'No images found. Please check your internet connection.';
+    else if (startBgMode === 'spotlight') hint.textContent = startBgSpotlightFallback
+      ? 'Spotlight was unreachable – showing landscape images instead.'
+      : 'Images from Windows Spotlight (online, rotating).';
+    else hint.textContent = 'Daily changing landscape and nature photos (Bing).';
+    document.querySelectorAll('.bg-swatch').forEach(s => s.classList.toggle('active', s.dataset.color === startBgColor.toLowerCase()));
+    const ci = $('bg-color-input');
+    if (ci && /^#[0-9a-f]{6}$/i.test(startBgColor)) ci.value = startBgColor;
+  }
+
+  function renderBgSwatches() {
+    $('bg-swatches').innerHTML = BG_COLOR_PRESETS.map(c =>
+      `<button class="bg-swatch" data-color="${c}" style="background:${c}" title="${c}" onclick="setStartBgColor('${c}')"></button>`
+    ).join('') + `<label><input type="color" id="bg-color-input" value="${startBgColor}" oninput="setStartBgColor(this.value)">Custom color</label>`;
+  }
+
+  function setStartBgBlob(blob) {
+    if (startBgUrl) URL.revokeObjectURL(startBgUrl);
+    startBgUrl = blob ? URL.createObjectURL(blob) : null;
+    applyStartBackground();
+  }
+  function setStartBgMode(mode) {
+    startBgMode = mode;
+    localStorage.setItem('nb_start_bg_mode', mode);
+    startBgRemoteUrl = null; startBgRemoteInfo = null;
+    startBgSpotlightFallback = false; startBgNoImages = false;
+    applyStartBackground();
+    if (mode === 'spotlight' || mode === 'landscape') refreshRemoteBackground();
+  }
+  function setStartBgColor(color) {
+    if (!/^#[0-9a-f]{6}$/i.test(color)) return;
+    startBgColor = color.toLowerCase();
+    localStorage.setItem('nb_start_bg_color', startBgColor);
+    if (startBgMode !== 'color') { startBgMode = 'color'; localStorage.setItem('nb_start_bg_mode', 'color'); }
+    applyStartBackground();
+  }
+
+  // Spotlight-/Landschaftsbilder: bevorzugt über den Main-Prozess ('get-bg-images'), sonst direkt aus dem Netz
+  async function fetchBgDirect(kind) {
+    try {
+      if (kind === 'landscape') {
+        const r = await fetch('https://www.bing.com/HPImageArchive.aspx?format=js&idx=0&n=8&mkt=en-US');
+        const j = await r.json();
+        return (j.images || []).map(i => ({ url: 'https://www.bing.com' + i.url.replace(/&rf=.*$/, ''), title: i.title, copyright: i.copyright }));
+      }
+      const r = await fetch('https://fd.api.iris.microsoft.com/v4/api/selection?placement=88000820&bcnt=4&country=US&locale=en-US&fmt=json');
+      const j = await r.json();
+      return ((j.batchrsp && j.batchrsp.items) || []).map(it => {
+        const ad = JSON.parse(it.item).ad;
+        return { url: ad.landscapeImage.asset, title: ad.title, copyright: ad.copyright };
+      }).filter(o => o.url);
+    } catch (_) { return []; }
+  }
+  async function getBgList(kind) {
+    if (bgLists[kind]) return bgLists[kind];
+    let list = [];
+    try {
+      if (window.nnStart) list = await window.nnStart.getBgImages(kind);
+    } catch (_) {}
+    if (!Array.isArray(list) || !list.length) list = await fetchBgDirect(kind);
+    if (list.length) bgLists[kind] = list;
+    return list;
+  }
+  function preloadImage(url) {
+    return new Promise(resolve => { const img = new Image(); img.onload = () => resolve(true); img.onerror = () => resolve(false); img.src = url; });
+  }
+  async function refreshRemoteBackground() {
+    if (startBgMode !== 'spotlight' && startBgMode !== 'landscape') return;
+    const token = ++bgRefreshToken;
+    const mode = startBgMode;
+    let list = await getBgList(mode);
+    let fallback = false;
+    if (mode === 'spotlight' && !list.length) { list = await getBgList('landscape'); fallback = list.length > 0; }
+    if (token !== bgRefreshToken) return;
+    startBgSpotlightFallback = fallback;
+    const others = list.filter(o => o.url !== startBgRemoteUrl);
+    const pool = (others.length ? others : list).slice().sort(() => Math.random() - 0.5).slice(0, 4);
+    for (const pick of pool) {
+      if (await preloadImage(pick.url)) {
+        if (token !== bgRefreshToken) return;
+        startBgNoImages = false; startBgRemoteUrl = pick.url; startBgRemoteInfo = pick;
+        applyStartBackground();
+        return;
+      }
+    }
+    if (token !== bgRefreshToken) return;
+    startBgNoImages = true; startBgRemoteUrl = null; startBgRemoteInfo = null;
+    applyStartBackground();
+  }
+
+  async function loadStartBackground() {
+    let blob = null;
+    try {
+      blob = await Promise.race([
+        idbRequest('readonly', s => s.get('startBackground')),
+        new Promise((_, rej) => setTimeout(() => rej(new Error('IndexedDB Timeout')), 3000))
+      ]);
+    } catch (err) { console.error('Hintergrundbild konnte nicht geladen werden:', err); }
+    if (blob) { if (startBgUrl) URL.revokeObjectURL(startBgUrl); startBgUrl = URL.createObjectURL(blob); }
+    let mode = localStorage.getItem('nb_start_bg_mode');
+    if (!mode || mode === 'none') mode = blob ? 'image' : 'style';   // 'none' gibt es nicht mehr
+    if (mode === 'image' && !blob) mode = 'style';
+    startBgMode = mode;
+    applyStartBackground();
+    refreshRemoteBackground();
+  }
+
+  function readImageSize(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => { URL.revokeObjectURL(url); resolve({ w: img.naturalWidth, h: img.naturalHeight }); };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('decode')); };
+      img.src = url;
+    });
+  }
+
+  function openHomepageEditor() {
+    $('bg-error').textContent = '';
+    renderBgSwatches(); renderThemeGrid(); renderFontGrid();
+    applyStartBackground();
+    $('homepage-edit-modal').classList.remove('nt-hidden');
+  }
+  function closeHomepageEditor() { $('homepage-edit-modal').classList.add('nt-hidden'); }
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeHomepageEditor(); });
+
+  async function handleStartBgUpload(input) {
+    const file = input.files && input.files[0];
+    input.value = '';
+    if (!file) return;
+    const errEl = $('bg-error');
+    errEl.textContent = '';
+    if (!/^image\/(png|jpeg|webp)$/.test(file.type)) { errEl.textContent = 'Please choose a PNG, JPG or WebP image.'; return; }
+    let size;
+    try { size = await readImageSize(file); }
+    catch (_) { errEl.textContent = 'The image could not be read.'; return; }
+    if (size.w < BG_MIN_W || size.h < BG_MIN_H) { errEl.textContent = `The image is too small (${size.w}×${size.h}). At least ${BG_MIN_W}×${BG_MIN_H} (720p) required.`; return; }
+    if (size.w > BG_MAX_W || size.h > BG_MAX_H) { errEl.textContent = `The image is too large (${size.w}×${size.h}). At most ${BG_MAX_W}×${BG_MAX_H} (4K) allowed.`; return; }
+    try { await idbRequest('readwrite', s => s.put(file, 'startBackground')); }
+    catch (_) { errEl.textContent = 'The image could not be saved.'; return; }
+    setStartBgBlob(file);
+    setStartBgMode('image');
+  }
+  async function removeStartBackground() {
+    try { await idbRequest('readwrite', s => s.delete('startBackground')); } catch (_) {}
+    setStartBgBlob(null);
+    $('bg-error').textContent = '';
+    if (startBgMode === 'image') setStartBgMode('style');
+  }
+
+  applyDesign();
+  loadStartBackground();
+</script>
+</body></html>

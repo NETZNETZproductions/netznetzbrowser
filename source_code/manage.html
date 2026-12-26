@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Passwords</title>
+<meta name="color-scheme" content="dark light">
+<style>
+:root{--bg:#101118;--panel:#181a23;--panel2:#1f212c;--fg:#eceef4;--dim:#9aa0b4;--bd:rgba(255,255,255,.1);--in:rgba(255,255,255,.06);--hov:rgba(255,255,255,.08);--acc:#7c9cff;--acc2:#a78bfa;--danger:#f43f5e;--ok:#34d399}
+@media (prefers-color-scheme:light){:root{--bg:#f3f4f9;--panel:#ffffff;--panel2:#f5f6fb;--fg:#15161c;--dim:#5b6072;--bd:rgba(0,0,0,.12);--in:rgba(0,0,0,.05);--hov:rgba(0,0,0,.06);--acc:#3b63e8;--acc2:#7c3aed}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,"Segoe UI",sans-serif;display:flex}
+button{font:inherit;color:inherit}
+#side{width:230px;flex:none;padding:26px 14px;border-right:1px solid var(--bd);display:flex;flex-direction:column;gap:4px}
+#side h1{font-size:17px;margin:0 10px 18px;font-weight:700}
+#side button.nav{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 12px;border:0;border-radius:12px;background:none;color:var(--dim);cursor:pointer}
+#side button.nav:hover{background:var(--hov);color:var(--fg)}
+#side button.nav.on{background:var(--in);color:var(--fg);font-weight:600}
+#side svg{flex:none}
+main{flex:1;min-width:0;overflow:auto;padding:30px clamp(18px,4vw,52px) 60px}
+section{max-width:860px;margin:0 auto}
+section.hidden,.hidden{display:none!important}
+h2{margin:0 0 6px;font-size:22px}
+.sub{color:var(--dim);margin:0 0 22px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.field{height:38px;border-radius:10px;border:1px solid var(--bd);background:var(--in);color:var(--fg);padding:0 12px;font:inherit;outline:none;width:100%}
+.field:focus{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 25%,transparent)}
+.bar .field{flex:1;min-width:180px;width:auto}
+.btn{height:38px;padding:0 16px;border-radius:999px;border:1px solid var(--bd);background:none;cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--hov)}
+.btn.p{border:0;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#10121a;font-weight:600}
+.btn.p:hover{filter:brightness(1.08);background:linear-gradient(135deg,var(--acc),var(--acc2))}
+.btn.d{border-color:color-mix(in srgb,var(--danger) 55%,transparent);color:var(--danger)}
+.btn.d:hover{background:color-mix(in srgb,var(--danger) 14%,transparent)}
+.card{background:var(--panel);border:1px solid var(--bd);border-radius:16px;overflow:hidden}
+.row{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.1fr) minmax(0,1.2fr) auto;gap:12px;align-items:center;padding:11px 16px;border-top:1px solid var(--bd)}
+.row:first-child{border-top:0}
+.row.head{color:var(--dim);font-size:12px;text-transform:uppercase;letter-spacing:.04em;background:var(--panel2)}
+.site{display:flex;align-items:center;gap:10px;min-width:0}
+.site .ic{width:26px;height:26px;border-radius:8px;background:var(--in);display:grid;place-items:center;flex:none;overflow:hidden;font-weight:600;font-size:13px;color:var(--acc)}
+.site .ic img{width:18px;height:18px;display:block}
+.site span.t,.row .u,.row .p{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.row .p{font-family:ui-monospace,Consolas,monospace;letter-spacing:.02em}
+.acts{display:flex;gap:2px}
+.ib{width:32px;height:32px;border-radius:50%;border:0;background:none;color:var(--dim);cursor:pointer;display:grid;place-items:center}
+.ib:hover{background:var(--hov);color:var(--fg)}
+.ib.d:hover{color:var(--danger)}
+.empty{padding:38px 20px;text-align:center;color:var(--dim)}
+.note{display:flex;gap:10px;padding:12px 14px;border-radius:12px;background:var(--in);color:var(--dim);font-size:13px;margin-top:16px}
+.note b{color:var(--fg);font-weight:600}
+details{margin-top:22px}
+summary{cursor:pointer;color:var(--dim)}
+.never{display:flex;justify-content:space-between;align-items:center;padding:9px 14px;border-top:1px solid var(--bd)}
+.never:first-child{border-top:0}
+/* Clear data */
+.opt{display:flex;gap:14px;align-items:flex-start;padding:14px 18px;border-top:1px solid var(--bd);cursor:pointer}
+.opt:first-child{border-top:0}
+.opt:hover{background:var(--hov)}
+.opt input{margin-top:3px;width:17px;height:17px;accent-color:var(--acc);flex:none}
+.opt b{display:block;font-weight:600}
+.opt span{color:var(--dim);font-size:13px}
+.range{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.range select{height:38px;border-radius:10px;border:1px solid var(--bd);background:var(--in);color:var(--fg);padding:0 12px;font:inherit}
+.range select option{background:var(--panel);color:var(--fg)}
+/* dialog + toast */
+#dlg{position:fixed;inset:0;background:rgba(5,6,12,.62);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
+#dlg .box{width:100%;max-width:420px;background:var(--panel);border:1px solid var(--bd);border-radius:18px;padding:22px;box-shadow:0 24px 64px rgba(0,0,0,.5)}
+#dlg h3{margin:0 0 16px;font-size:17px}
+#dlg label{display:block;font-size:12px;color:var(--dim);margin:12px 0 6px}
+.pwrow{position:relative}
+.pwrow .field{padding-right:44px}
+.pwrow .ib{position:absolute;right:3px;top:3px}
+.err{color:var(--danger);min-height:18px;margin:10px 0 0;font-size:13px}
+.foot{display:flex;justify-content:flex-end;gap:10px;margin-top:14px}
+#toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);opacity:0;transition:.25s;background:var(--panel2);border:1px solid var(--bd);padding:11px 18px;border-radius:999px;box-shadow:0 12px 34px rgba(0,0,0,.4);pointer-events:none;z-index:30;max-width:92vw}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+@media (max-width:760px){#side{width:64px;padding:18px 8px}#side h1,#side .lbl{display:none}.row{grid-template-columns:1fr auto}.row .u,.row .p,.row.head .c{display:none}}
+</style></head>
+<body>
+<nav id="side">
+  <h1>Privacy &amp; data</h1>
+  <button class="nav" data-sec="passwords"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/></svg><span class="lbl">Passwords</span></button>
+  <button class="nav" data-sec="clear"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg><span class="lbl">Clear browsing data</span></button>
+</nav>
+
+<main>
+<!-- ================= Passwords ================= -->
+<section id="sec-passwords">
+  <h2>Passwords</h2>
+  <p class="sub">Saved logins are filled in automatically. NNBrowser also offers to save new ones when you sign in.</p>
+  <div id="pw-off" class="note hidden"><span><b>Not available here.</b> Passwords are not saved or filled in Incognito or Guest windows.</span></div>
+  <div id="pw-main">
+    <div class="bar">
+      <input class="field" id="q" placeholder="Search passwords" autocomplete="off">
+      <button class="btn" id="btn-import">Import from CSV</button>
+      <button class="btn p" id="btn-add">Add</button>
+      <input type="file" id="file" accept=".csv,text/csv,text/plain" class="hidden">
+    </div>
+    <div class="card" id="list"></div>
+    <div class="note"><span><b>How it is stored.</b> Passwords are encrypted with your Windows account and never leave this computer. CSV files from Chrome, Edge, Firefox, Bitwarden, 1Password or LastPass can be imported. <b>Delete the CSV file afterwards</b> – it contains your passwords as plain text.</span></div>
+    <details id="never-box" class="hidden"><summary>Sites where passwords are never saved</summary><div class="card" id="never" style="margin-top:10px"></div></details>
+  </div>
+</section>
+
+<!-- ================= Clear data ================= -->
+<section id="sec-clear" class="hidden">
+  <h2>Clear browsing data</h2>
+  <p class="sub">Choose what to remove from this profile.</p>
+  <div class="range"><label for="range">Time range</label>
+    <select id="range"><option value="hour">Last hour</option><option value="day">Last 24 hours</option><option value="week">Last 7 days</option><option value="month">Last 4 weeks</option><option value="all" selected>All time</option></select>
+  </div>
+  <div class="card">
+    <label class="opt"><input type="checkbox" id="c-history" checked><div><b>Browsing history</b><span>Pages you visited (Ctrl+H). Uses the time range above.</span></div></label>
+    <label class="opt"><input type="checkbox" id="c-downloads" checked><div><b>Download history</b><span>Entries in the downloads list – the files themselves stay on your computer. Uses the time range above.</span></div></label>
+    <label class="opt"><input type="checkbox" id="c-cookies"><div><b>Cookies and other site data</b><span>Signs you out of most sites. Always removes everything, regardless of the time range.</span></div></label>
+    <label class="opt"><input type="checkbox" id="c-cache"><div><b>Cached images and files</b><span>Frees up disk space; some sites may load more slowly the next time. Always removes everything.</span></div></label>
+    <label class="opt"><input type="checkbox" id="c-passwords"><div><b>Saved passwords</b><span>Deletes all saved logins of this profile. This cannot be undone.</span></div></label>
+  </div>
+  <div class="foot" style="margin-top:18px"><button class="btn p" id="btn-clear">Clear data</button></div>
+</section>
+</main>
+
+<!-- Add / edit dialog -->
+<div id="dlg" class="hidden" onmousedown="if(event.target===this)closeDlg()">
+  <div class="box">
+    <h3 id="dlg-title">Add password</h3>
+    <label for="d-url">Website</label><input class="field" id="d-url" placeholder="example.com" autocomplete="off" spellcheck="false">
+    <label for="d-user">Username</label><input class="field" id="d-user" autocomplete="off" spellcheck="false">
+    <label for="d-pass">Password</label>
+    <div class="pwrow"><input class="field" id="d-pass" type="password" autocomplete="new-password">
+      <button class="ib" id="d-eye" type="button" title="Show password"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+    <p class="err" id="d-err"></p>
+    <div class="foot"><button class="btn" onclick="closeDlg()">Cancel</button><button class="btn p" id="d-save">Save</button></div>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+const api = window.nnManage;
+const $ = (s) => document.querySelector(s);
+const inv = (c, a) => (api ? api.invoke(c, a) : Promise.reject(new Error('unavailable')));
+const SVG = {
+  eye: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+  eyeOff: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18M10.6 5.1A10 10 0 0122 12s-1.2 2.4-3.5 4.3M6.5 6.6C3.7 8.4 2 12 2 12s3.5 7 10 7c1.7 0 3.2-.4 4.5-1M9.9 9.9a3 3 0 004.2 4.2"/></svg>',
+  copy: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 012-2h9"/></svg>',
+  edit: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
+  del: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
+};
+let state = { mode: 'normal', items: [], never: [] };
+
+/* ---------- Toast ---------- */
+let toastT = null;
+function toast(msg) {
+  const t = $('#toast');
+  t.textContent = msg; t.classList.add('on');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 3600);
+}
+
+/* ---------- Navigation ---------- */
+function showSection() {
+  const sec = location.hash === '#clear' ? 'clear' : 'passwords';
+  $('#sec-passwords').classList.toggle('hidden', sec !== 'passwords');
+  $('#sec-clear').classList.toggle('hidden', sec !== 'clear');
+  document.querySelectorAll('button.nav').forEach((b) => b.classList.toggle('on', b.dataset.sec === sec));
+  document.title = sec === 'clear' ? 'Clear browsing data' : 'Passwords';
+}
+document.querySelectorAll('button.nav').forEach((b) => { b.onclick = () => { location.hash = '#' + b.dataset.sec; }; });
+window.addEventListener('hashchange', showSection);
+
+/* ---------- Passwords ---------- */
+const mk = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+const iconBtn = (svg, title, cls, fn) => { const b = mk('button', 'ib' + (cls ? ' ' + cls : '')); b.type = 'button'; b.title = title; b.innerHTML = svg; b.onclick = fn; return b; };
+
+async function load() {
+  let r = null;
+  try { r = await inv('pw-list'); } catch (_) {}
+  if (r) state = r;
+  const off = state.mode !== 'normal';
+  $('#pw-off').classList.toggle('hidden', !off);
+  $('#pw-main').classList.toggle('hidden', off);
+  renderList(); renderNever();
+}
+function renderList() {
+  const box = $('#list'); box.textContent = '';
+  const q = $('#q').value.trim().toLowerCase();
+  const items = state.items.filter((c) => !q || c.host.includes(q) || (c.username || '').toLowerCase().includes(q));
+  if (!items.length) {
+    box.appendChild(mk('div', 'empty', state.items.length ? 'No matching passwords.' : 'No saved passwords yet. Sign in to a website and NNBrowser will offer to save it – or use Add / Import.'));
+    return;
+  }
+  const head = mk('div', 'row head');
+  head.append(mk('span', '', 'Website'), mk('span', 'c', 'Username'), mk('span', 'c', 'Password'), mk('span'));
+  box.appendChild(head);
+  items.forEach((c) => {
+    const row = mk('div', 'row');
+    const site = mk('div', 'site');
+    const ic = mk('span', 'ic');
+    const letter = mk('b', '', (c.host[0] || '?').toUpperCase()); letter.style.fontWeight = '600';
+    ic.appendChild(letter);
+    const img = new Image(); img.alt = '';
+    img.onload = () => { if (img.naturalWidth > 16) { letter.remove(); ic.appendChild(img); } };
+    img.src = 'https://www.google.com/s2/favicons?sz=32&domain=' + encodeURIComponent(c.host);
+    site.append(ic, mk('span', 't', c.host));
+    const u = mk('span', 'u c', c.username || '–'); u.title = c.username || '';
+    const p = mk('span', 'p c', '••••••••');
+    let timer = null;
+    const eye = iconBtn(SVG.eye, 'Show password', '', async () => {
+      if (p.dataset.shown) { p.textContent = '••••••••'; delete p.dataset.shown; eye.innerHTML = SVG.eye; clearTimeout(timer); return; }
+      const v = await inv('pw-reveal', c.id);
+      if (v == null) return;
+      p.textContent = v; p.dataset.shown = '1'; eye.innerHTML = SVG.eyeOff;
+      timer = setTimeout(() => { p.textContent = '••••••••'; delete p.dataset.shown; eye.innerHTML = SVG.eye; }, 10000);
+    });
+    const acts = mk('div', 'acts');
+    acts.append(
+      eye,
+      iconBtn(SVG.copy, 'Copy password (cleared from the clipboard after 30 s)', '', async () => { if (await inv('pw-copy', c.id)) toast('Password copied'); }),
+      iconBtn(SVG.edit, 'Edit', '', () => openDlg(c)),
+      iconBtn(SVG.del, 'Delete', 'd', async () => { await inv('pw-delete', c.id); toast('Password deleted'); load(); }),
+    );
+    row.append(site, u, p, acts);
+    box.appendChild(row);
+  });
+}
+function renderNever() {
+  const box = $('#never'); box.textContent = '';
+  $('#never-box').classList.toggle('hidden', !state.never.length);
+  state.never.forEach((h) => {
+    const r = mk('div', 'never');
+    r.appendChild(mk('span', '', h));
+    const b = mk('button', 'btn', 'Remove'); b.style.height = '30px';
+    b.onclick = async () => { await inv('pw-never-remove', h); load(); };
+    r.appendChild(b); box.appendChild(r);
+  });
+}
+$('#q').oninput = renderList;
+
+/* ---------- Add / edit dialog ---------- */
+let editing = null;
+function openDlg(c) {
+  editing = c || null;
+  $('#dlg-title').textContent = c ? 'Edit password' : 'Add password';
+  $('#d-url').value = c ? c.origin : ''; $('#d-url').disabled = !!c;
+  $('#d-user').value = c ? c.username : '';
+  $('#d-pass').value = ''; $('#d-pass').type = 'password';
+  $('#d-pass').placeholder = c ? 'Leave empty to keep the current password' : '';
+  $('#d-err').textContent = '';
+  $('#dlg').classList.remove('hidden');
+  setTimeout(() => (c ? $('#d-user') : $('#d-url')).focus(), 30);
+}
+function closeDlg() { $('#dlg').classList.add('hidden'); }
+$('#btn-add').onclick = () => openDlg(null);
+$('#d-eye').onclick = () => { const f = $('#d-pass'); f.type = f.type === 'password' ? 'text' : 'password'; };
+async function saveDlg() {
+  const o = { url: $('#d-url').value, username: $('#d-user').value, password: $('#d-pass').value };
+  let r = null;
+  try { r = editing ? await inv('pw-update', { id: editing.id, username: o.username, password: o.password }) : await inv('pw-add', o); } catch (_) {}
+  if (!r || !r.ok) { $('#d-err').textContent = (r && r.error) || 'Could not save.'; return; }
+  closeDlg(); toast(editing ? 'Password updated' : r.result === 'updated' ? 'Existing password updated' : r.result === 'same' ? 'Already saved' : 'Password saved'); load();
+}
+$('#d-save').onclick = saveDlg;
+['d-url', 'd-user', 'd-pass'].forEach((id) => $('#' + id).addEventListener('keydown', (e) => { if (e.key === 'Enter') saveDlg(); else if (e.key === 'Escape') closeDlg(); }));
+
+/* ---------- CSV import ---------- */
+$('#btn-import').onclick = () => { $('#file').value = ''; $('#file').click(); };
+$('#file').onchange = async () => {
+  const f = $('#file').files[0];
+  if (!f) return;
+  if (f.size > 20 * 1024 * 1024) { toast('This file is too large.'); return; }
+  let text = '';
+  try { text = await f.text(); } catch (_) { toast('The file could not be read.'); return; }
+  let r = null;
+  try { r = await inv('pw-import', { text }); } catch (_) {}
+  if (!r || !r.ok) { toast((r && r.error) || 'Import failed.'); return; }
+  const parts = [];
+  if (r.added) parts.push(r.added + ' added');
+  if (r.updated) parts.push(r.updated + ' updated');
+  if (r.same) parts.push(r.same + ' already saved');
+  if (r.skipped) parts.push(r.skipped + ' skipped');
+  toast('Import finished: ' + (parts.join(', ') || 'nothing found') + '. Remember to delete the CSV file.');
+  load();
+};
+
+/* ---------- Clear data ---------- */
+$('#btn-clear').onclick = async () => {
+  const items = { history: $('#c-history').checked, downloads: $('#c-downloads').checked, cookies: $('#c-cookies').checked, cache: $('#c-cache').checked, passwords: $('#c-passwords').checked };
+  if (!Object.values(items).some(Boolean)) { toast('Select at least one item.'); return; }
+  if (items.passwords && !confirm('Delete ALL saved passwords of this profile? This cannot be undone.')) return;
+  const btn = $('#btn-clear'); btn.disabled = true;
+  let r = null;
+  try { r = await inv('clear-data', { range: $('#range').value, items }); } catch (_) {}
+  btn.disabled = false;
+  if (!r || !r.ok) { toast((r && r.error) || 'Could not clear the data.'); return; }
+  const out = [];
+  if (r.res.history != null) out.push('history');
+  if (r.res.downloads != null) out.push('downloads');
+  if (r.res.cookies) out.push('cookies & site data');
+  if (r.res.cache) out.push('cache');
+  if (r.res.passwords != null) out.push('passwords');
+  toast('Cleared: ' + (out.join(', ') || 'nothing') + '.');
+  $('#c-passwords').checked = false; $('#c-cookies').checked = false; $('#c-cache').checked = false;
+  load();
+};
+
+showSection();
+load();
+window.addEventListener('focus', load);
+</script>
+</body></html>

@@ -1,0 +1,45 @@
+{
+  "name": "NNBrowser",
+  "version": "1.2.2-min.1",
+  "description": "NN Browser",
+  "main": "main.js",
+  "author": "NetzNetzProductions™",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win",
+    "release": "electron-builder --win --publish always"
+  },
+  "build": {
+    "appId": "com.netznetz.browser",
+    "productName": "NN Browser",
+    "electronVersion": "44.5.1",
+    "electronDist": "node_modules/electron/dist",
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "NETZNETZproductions",
+        "repo": "netznetzbrowser",
+        "releaseType": "release",
+        "channel": "latest"
+      }
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "logo.ico"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": false,
+      "artifactName": "NN-Browser-Setup-${version}.exe"
+    },
+    "releaseInfo": {
+      "releaseNotesFile": "release.md"
+    }
+  },
+  "devDependencies": {
+    "electron": "https://github.com/castlabs/electron-releases#v44.5.1+wvcus",
+    "electron-builder": "^26.0.0",
+    "eslint": "^10.12.0"
+  }
+}
